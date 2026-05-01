@@ -11,12 +11,10 @@
     
     <style>
         body { margin: 0; overflow: hidden; background-color: #050505; color: white; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+        
         #canvas-container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; }
         #ui-layer { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 10; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
         .pointer-events-auto { pointer-events: auto; }
-        
-        /* Cortina de carga / Intro */
-        #intro-screen { position: absolute; inset: 0; background: #0a0a0a; z-index: 50; transition: opacity 1s ease-in-out; }
         
         /* Botones de exposición */
         .exb-btn {
@@ -38,6 +36,9 @@
             background: rgba(255,255,255,0.05);
             transform: translateY(-2px);
         }
+
+        /* Cursor personalizado para interactuar con 3D */
+        .cursor-pointer-3d { cursor: pointer !important; }
 
         /* Panel de información de la obra */
         #art-info-panel {
@@ -63,21 +64,22 @@
     <div class="reticle" id="reticle"></div>
 
     <!-- Pantalla de Introducción (Lobby) -->
-    <div id="intro-screen" class="pointer-events-auto">
+    <div id="intro-screen" style="position: absolute; inset: 0; background: #0a0a0a; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 1s ease-in-out;">
+        
         <!-- Paso 1: Bienvenida -->
-        <div id="intro-step-1" class="absolute inset-0 flex flex-col items-center justify-center transition-opacity duration-700">
-            <h1 class="text-3xl md:text-5xl font-light tracking-widest mb-2 text-center uppercase">Jean Carlo Sandy</h1>
-            <p class="text-gray-400 text-sm md:text-base tracking-widest mb-12 uppercase">Atelier Virtual</p>
-            <button id="btn-enter-gallery" class="px-8 py-3 border border-white hover:bg-white hover:text-black transition-colors duration-300 tracking-widest uppercase text-sm">
+        <div id="intro-step-1" style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; transition: opacity 0.5s;">
+            <h1 class="text-3xl md:text-5xl font-light tracking-widest mb-4 text-center uppercase">Jean Carlo Sandy</h1>
+            <p class="text-gray-400 text-sm md:text-base tracking-widest mb-12 uppercase">Galería de Arte Virtual</p>
+            <button id="btn-enter-gallery" class="pointer-events-auto px-8 py-3 border border-white/30 hover:border-white hover:bg-white hover:text-black transition-all duration-300 tracking-widest text-sm uppercase">
                 Entrar a la Galería
             </button>
         </div>
 
         <!-- Paso 2: Selección de Exposición -->
-        <div id="intro-step-2" class="absolute inset-0 flex flex-col items-center justify-center opacity-0 pointer-events-none transition-opacity duration-700">
+        <div id="intro-step-2" style="display: none; flex-direction: column; align-items: center; justify-content: center; width: 100%; opacity: 0; transition: opacity 0.5s;">
             <p class="text-xs text-gray-400 tracking-widest mb-8 uppercase">Selecciona una exposición</p>
             
-            <div class="flex flex-col md:flex-row gap-6">
+            <div class="flex flex-col md:flex-row gap-6 pointer-events-auto">
                 <!-- Única habilitada -->
                 <button class="exb-btn" data-exb="choli-meninas">
                     <span class="block font-medium">Choli-Meninas</span>
@@ -104,14 +106,23 @@
                     <h2 class="text-xl font-medium tracking-widest uppercase" id="ui-exb-title">Exposición</h2>
                     <p class="text-xs text-gray-400 uppercase tracking-widest mt-1" id="ui-exb-subtitle">Jean Carlo Sandy</p>
                 </div>
-                <!-- Botón para volver al menú de exposiciones -->
-                <button id="back-to-menu-btn" class="pointer-events-auto text-xs text-gray-500 uppercase tracking-widest hover:text-white transition-colors text-left mt-2 flex items-center gap-2 w-max">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-                    Volver al Lobby
-                </button>
+                
+                <div class="flex flex-col gap-3 mt-2 pointer-events-auto">
+                    <!-- Botón para volver al menú de exposiciones -->
+                    <button id="back-to-menu-btn" class="text-xs text-gray-500 uppercase tracking-widest hover:text-white transition-colors text-left flex items-center gap-2 w-max">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                        Volver al Lobby
+                    </button>
+                    
+                    <!-- NUEVO: Botón para volver al centro 360 -->
+                    <button id="recenter-btn" class="text-xs text-gray-500 uppercase tracking-widest hover:text-white transition-colors text-left flex items-center gap-2 w-max">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+                        Volver al Centro
+                    </button>
+                </div>
             </div>
             <div id="nav-hint" class="opacity-0 bg-black/60 backdrop-blur-md border border-white/10 px-4 py-2 rounded-full text-xs text-gray-300 tracking-wide transition-opacity duration-1000">
-                Arrastra para mirar • Clic en el suelo para caminar
+                Arrastra para mirar • Clic en nodos u obras
             </div>
         </header>
 
@@ -156,7 +167,7 @@
                 subtitle: "Reinterpretación Andina",
                 artworks: [
                     { id: 'cm1', title: 'Choli-Menina I', artist: 'Jean Carlo Sandy', year: '2024', desc: 'Una reinterpretación contemporánea de la obra clásica, integrando la vestimenta y la identidad de la mujer de pollera en la alta composición histórica.', url: 'https://i0.wp.com/ateliersandi.com/wp-content/uploads/2024/05/07-scaled-1.jpg?resize=1200%2C1200&ssl=1', width: 2.25, height: 2.75 },
-                    { id: 'cm2', title: 'Abstracción', artist: 'Jean Carlo Sandy', year: '2024', desc: 'Colores cálidos de la tierra altiplánica.', procId: 0, width: 3, height: 3 },
+                    { id: 'cm2', title: 'Abstracción de Los Andes', artist: 'Jean Carlo Sandy', year: '2024', desc: 'Colores cálidos de la tierra altiplánica.', procId: 0, width: 3, height: 3 },
                     { id: 'cm3', title: 'Mirada Atemporal', artist: 'Jean Carlo Sandy', year: '2024', desc: 'Estudio profundo sobre la presencia.', procId: 2, width: 2.5, height: 3 },
                     { id: 'cm4', title: 'Tejido del Tiempo', artist: 'Jean Carlo Sandy', year: '2024', desc: 'El aguayo boliviano como registro histórico.', procId: 0, width: 3, height: 2 },
                     { id: 'cm5', title: 'Silueta Andina', artist: 'Jean Carlo Sandy', year: '2024', desc: 'Contraste entre la figura femenina y el paisaje.', procId: 2, width: 2, height: 3 },
@@ -169,21 +180,21 @@
             }
         };
 
-        // Arreglo armónico para distribuir 10 obras perfectamente (4 a la izq, 3 al fondo, 3 a la der)
         const WALL_SLOTS = [
-            // Izquierda
-            { pos: new THREE.Vector3(-9.4, 2.5, 8), rotY: Math.PI/2 },   
-            { pos: new THREE.Vector3(-9.4, 2.5, 2.5), rotY: Math.PI/2 },   
-            { pos: new THREE.Vector3(-9.4, 2.5, -3), rotY: Math.PI/2 },  
-            { pos: new THREE.Vector3(-9.4, 2.5, -8), rotY: Math.PI/2 },  
-            // Fondo
-            { pos: new THREE.Vector3(-4.5, 2.5, -9.4), rotY: 0 },        
+            // Pared Fondo
+            { pos: new THREE.Vector3(-5, 2.5, -9.4), rotY: 0 },        
             { pos: new THREE.Vector3(0, 2.5, -9.4), rotY: 0 },         
-            { pos: new THREE.Vector3(4.5, 2.5, -9.4), rotY: 0 },         
-            // Derecha
-            { pos: new THREE.Vector3(9.4, 2.5, -8), rotY: -Math.PI/2 },  
-            { pos: new THREE.Vector3(9.4, 2.5, -2.5), rotY: -Math.PI/2 },   
-            { pos: new THREE.Vector3(9.4, 2.5, 4), rotY: -Math.PI/2 }  
+            { pos: new THREE.Vector3(5, 2.5, -9.4), rotY: 0 },         
+            // Pared Izquierda
+            { pos: new THREE.Vector3(-9.4, 2.5, 6), rotY: Math.PI/2 },   
+            { pos: new THREE.Vector3(-9.4, 2.5, 2), rotY: Math.PI/2 },   
+            { pos: new THREE.Vector3(-9.4, 2.5, -2), rotY: Math.PI/2 },  
+            { pos: new THREE.Vector3(-9.4, 2.5, -6), rotY: Math.PI/2 },  
+            // Pared Derecha
+            { pos: new THREE.Vector3(9.4, 2.5, -6), rotY: -Math.PI/2 },  
+            { pos: new THREE.Vector3(9.4, 2.5, -2), rotY: -Math.PI/2 },   
+            { pos: new THREE.Vector3(9.4, 2.5, 2), rotY: -Math.PI/2 },
+            { pos: new THREE.Vector3(9.4, 2.5, 6), rotY: -Math.PI/2 }  
         ];
 
         // ============================================================================
@@ -193,18 +204,16 @@
         let raycaster, mouse;
         let interactables = []; 
         let currentArtworkGroups = []; 
-        let clickMarker; // Marcador visual para saber dónde caminas
         
         const EYE_HEIGHT = 1.6; 
-        let currentNodePosition = new THREE.Vector3(0, EYE_HEIGHT, 8); // Posición donde estoy parado
+        let currentNodePosition = new THREE.Vector3(0, 0, 0); 
         let isViewingArt = false;
-        let currentExhibitionId = null;
 
         const textureLoader = new THREE.TextureLoader();
         textureLoader.crossOrigin = "Anonymous";
 
         // ============================================================================
-        // 3. INICIALIZACIÓN DEL MOTOR 3D
+        // 3. INICIALIZACIÓN
         // ============================================================================
         function init() {
             scene = new THREE.Scene();
@@ -228,7 +237,9 @@
             controls.enablePan = false;
             controls.maxPolarAngle = Math.PI / 2 + 0.6; 
             controls.minPolarAngle = Math.PI / 2 - 0.6;
-            controls.target.set(0, EYE_HEIGHT, 14.9);
+            
+            // Distancia ultra-corta para evitar atravesar paredes
+            controls.target.set(0, EYE_HEIGHT, 14.9); 
 
             raycaster = new THREE.Raycaster();
             mouse = new THREE.Vector2();
@@ -241,36 +252,41 @@
         }
 
         // ============================================================================
-        // 4. GENERADORES DE ARTE PROCEDURAL (Con títulos para evitar confusiones)
+        // 4. ARTE PROCEDURAL
         // ============================================================================
         function createProceduralArtTexture(type, title) {
             const canvas = document.createElement('canvas');
             canvas.width = 1024; canvas.height = 1024;
             const ctx = canvas.getContext('2d');
 
-            // Fondo Abstracto
+            const grad = ctx.createLinearGradient(0, 0, 1024, 1024);
             if (type === 0) { 
-                ctx.fillStyle = '#111'; ctx.fillRect(0, 0, 1024, 1024);
-                for(let i=0; i<50; i++) {
-                    ctx.fillStyle = `hsla(${Math.random()*40}, 80%, 50%, ${Math.random()*0.5})`;
-                    ctx.fillRect(Math.random()*1024, Math.random()*1024, Math.random()*200, Math.random()*800);
-                }
+                grad.addColorStop(0, '#2b1b17'); grad.addColorStop(1, '#1a100c');
             } else { 
-                ctx.fillStyle = '#2a1508'; ctx.fillRect(0, 0, 1024, 1024);
-                for(let i=0; i<100; i++) {
-                    ctx.beginPath(); ctx.arc(512, 512, i*5, 0, Math.PI*2);
-                    ctx.strokeStyle = `rgba(200, 100, 30, ${0.1 + Math.random()*0.2})`;
-                    ctx.lineWidth = 2; ctx.stroke();
-                }
+                grad.addColorStop(0, '#2d2314'); grad.addColorStop(1, '#17120a');
+            }
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 1024, 1024);
+
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            ctx.lineWidth = 4;
+            for(let i=1; i<6; i++) {
+                ctx.beginPath();
+                ctx.arc(512, 512, i * 150, 0, Math.PI*2);
+                ctx.stroke();
             }
 
-            // Etiqueta superpuesta para identificar la obra proceduralmente
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-            ctx.fillRect(0, 850, 1024, 174);
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-            ctx.font = 'bold 50px "Helvetica Neue", Helvetica, sans-serif';
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+            ctx.fillRect(0, 800, 1024, 224);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '300 45px "Helvetica Neue", Helvetica, Arial, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(title, 512, 940);
+            ctx.fillText(title.toUpperCase(), 512, 900);
+            
+            ctx.fillStyle = '#aaaaaa';
+            ctx.font = 'italic 30px "Helvetica Neue", Helvetica, Arial, sans-serif';
+            ctx.fillText("Espacio reservado para pintura real", 512, 950);
 
             const texture = new THREE.CanvasTexture(canvas);
             texture.colorSpace = THREE.SRGBColorSpace;
@@ -278,22 +294,18 @@
         }
 
         // ============================================================================
-        // 5. CONSTRUCCIÓN DE LA SALA Y MARCADORES
+        // 5. CONSTRUCCIÓN DE LA SALA Y NODOS
         // ============================================================================
         function buildArchitecture() {
             const wallMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 });
             const floorMaterial = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.2, metalness: 0.1 });
 
-            // Suelo
             const floorGeo = new THREE.PlaneGeometry(40, 40);
             const floor = new THREE.Mesh(floorGeo, floorMaterial);
             floor.rotation.x = -Math.PI / 2;
             floor.receiveShadow = true;
-            floor.userData = { isFloor: true };
-            scene.add(floor);
-            interactables.push(floor);
+            scene.add(floor); 
 
-            // Paredes
             const walls = [
                 { geo: new THREE.BoxGeometry(40, 6, 1), pos: [0, 3, -10] }, // Fondo
                 { geo: new THREE.BoxGeometry(1, 6, 30), pos: [-10, 3, 4] }, // Izquierda
@@ -307,13 +319,32 @@
                 scene.add(mesh);
             });
 
-            // Marcador de Caminata
-            const markerGeo = new THREE.RingGeometry(0.3, 0.45, 32);
-            const markerMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
-            clickMarker = new THREE.Mesh(markerGeo, markerMat);
-            clickMarker.rotation.x = -Math.PI / 2;
-            clickMarker.visible = false;
-            scene.add(clickMarker);
+            const nodePositions = [
+                new THREE.Vector3(0, 0.01, 0), // CENTRO 360
+                new THREE.Vector3(0, 0.01, 9),
+                new THREE.Vector3(0, 0.01, 5),
+                new THREE.Vector3(-5, 0.01, -5),
+                new THREE.Vector3(0, 0.01, -5),
+                new THREE.Vector3(5, 0.01, -5),
+                new THREE.Vector3(-5, 0.01, -2),
+                new THREE.Vector3(-5, 0.01, 2),
+                new THREE.Vector3(-5, 0.01, 6),
+                new THREE.Vector3(5, 0.01, -2),
+                new THREE.Vector3(5, 0.01, 2),
+                new THREE.Vector3(5, 0.01, 6)
+            ];
+
+            const nodeGeo = new THREE.RingGeometry(0.3, 0.45, 32);
+            const nodeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, side: THREE.DoubleSide });
+            
+            nodePositions.forEach((pos, index) => {
+                const node = new THREE.Mesh(nodeGeo, nodeMat);
+                node.rotation.x = -Math.PI / 2;
+                node.position.copy(pos);
+                node.userData = { isNode: true, index: index };
+                scene.add(node);
+                interactables.push(node); 
+            });
         }
 
         function setupLights() {
@@ -350,7 +381,6 @@
                     texture = textureLoader.load(artData.url);
                     texture.colorSpace = THREE.SRGBColorSpace;
                 } else {
-                    // Pasamos el título para que se imprima y el usuario no se confunda
                     texture = createProceduralArtTexture(artData.procId || 0, artData.title);
                 }
 
@@ -361,7 +391,6 @@
         function createArtwork(texture, position, rotationY, data, width, height) {
             const artGroup = new THREE.Group(); 
 
-            // Marco
             const frameGeo = new THREE.BoxGeometry(width + 0.2, height + 0.2, 0.1);
             const frameMat = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.8 });
             const frame = new THREE.Mesh(frameGeo, frameMat);
@@ -370,7 +399,6 @@
             frame.castShadow = true;
             artGroup.add(frame);
 
-            // Lienzo interactivo
             const canvasGeo = new THREE.PlaneGeometry(width, height);
             const canvasMat = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.5 });
             const canvas = new THREE.Mesh(canvasGeo, canvasMat);
@@ -379,18 +407,16 @@
             canvas.position.copy(position).add(offset);
             canvas.rotation.y = rotationY;
             
-            // Calculamos posición de cámara correcta y segura para observar la pintura
             canvas.userData = { 
                 isArtwork: true, 
                 data: data,
-                viewPosition: position.clone().add(new THREE.Vector3(0, -0.5, height > 2.5 ? 5.5 : 4.5).applyAxisAngle(new THREE.Vector3(0,1,0), rotationY)),
+                viewPosition: position.clone().add(new THREE.Vector3(0, -0.5, height > 2.5 ? 4.5 : 4).applyAxisAngle(new THREE.Vector3(0,1,0), rotationY)),
                 lookTarget: position.clone()
             };
             
             artGroup.add(canvas);
-            interactables.push(canvas); // Solo el lienzo recibe clics
+            interactables.push(canvas);
 
-            // Iluminación
             const spotLight = new THREE.SpotLight(0xffffff, 150);
             const lightOffset = new THREE.Vector3(0, 3, 3).applyAxisAngle(new THREE.Vector3(0,1,0), rotationY);
             spotLight.position.copy(position).add(lightOffset);
@@ -405,63 +431,67 @@
         }
 
         // ============================================================================
-        // 7. CINEMÁTICA Y MOVIMIENTO REPARADO (Horizonte fijo)
+        // 7. LÓGICA DE CÁMARA (EL SECRETO DEL ESCUDO ANTI-PAREDES)
         // ============================================================================
         function moveToPosition(targetPosition, lookAtTarget = null, duration = 1.5) {
             controls.enabled = false;
 
             gsap.to(camera.position, {
-                x: targetPosition.x, y: targetPosition.y, z: targetPosition.z,
-                duration: duration, ease: "power3.inOut"
+                x: targetPosition.x,
+                y: targetPosition.y,
+                z: targetPosition.z,
+                duration: duration,
+                ease: "power3.inOut"
             });
 
+            // EL ESCUDO: Forzamos matemáticamente al target de la cámara a estar
+            // a SOLO 10 CENTÍMETROS (0.1) de distancia. Esto hace que sea físicamente
+            // imposible "orbitar" fuera de la habitación. Giras sobre tu propio eje.
+            
             if (lookAtTarget) {
-                // Cuando miras un cuadro
+                const direction = new THREE.Vector3().subVectors(lookAtTarget, targetPosition).normalize();
+                const safeTarget = targetPosition.clone().add(direction.multiplyScalar(0.1));
+
                 gsap.to(controls.target, {
-                    x: lookAtTarget.x, y: lookAtTarget.y, z: lookAtTarget.z,
-                    duration: duration, ease: "power3.inOut",
+                    x: safeTarget.x,
+                    y: safeTarget.y,
+                    z: safeTarget.z,
+                    duration: duration,
+                    ease: "power3.inOut",
                     onComplete: () => { controls.enabled = true; }
                 });
             } else {
-                // Cuando caminas por el piso: FORZAMOS A MIRAR HORIZONTALMENTE
                 const forward = new THREE.Vector3();
                 camera.getWorldDirection(forward);
-                forward.y = 0; // Vital: anula la inclinación hacia el piso
-                if(forward.lengthSq() === 0) forward.set(0, 0, -1);
-                forward.normalize();
-
-                const newTarget = targetPosition.clone().add(forward.multiplyScalar(5));
-                newTarget.y = EYE_HEIGHT; // El objetivo siempre está a la altura de los ojos
+                const safeTarget = targetPosition.clone().add(forward.normalize().multiplyScalar(0.1));
 
                 gsap.to(controls.target, {
-                    x: newTarget.x, y: newTarget.y, z: newTarget.z,
-                    duration: duration, ease: "power3.inOut",
+                    x: safeTarget.x,
+                    y: safeTarget.y,
+                    z: safeTarget.z,
+                    duration: duration,
+                    ease: "power3.inOut",
                     onComplete: () => { controls.enabled = true; }
                 });
             }
         }
 
         // ============================================================================
-        // 8. EVENTOS, CÁLCULOS DE CLIC SEGUROS Y UI
+        // 8. EVENTOS DE INTERACCIÓN
         // ============================================================================
         function setupEvents() {
             window.addEventListener('resize', onWindowResize);
             
             const canvasDom = renderer.domElement;
             let startPos = {x:0, y:0};
-            let startTime = 0;
             
             canvasDom.addEventListener('pointerdown', (e) => {
                 startPos = {x: e.clientX, y: e.clientY};
-                startTime = Date.now();
             });
 
             canvasDom.addEventListener('pointerup', (e) => {
-                // REPARACIÓN: Si movió mucho el dedo/mouse o tardó, es paneo/rotación, no clic.
                 const dist = Math.hypot(e.clientX - startPos.x, e.clientY - startPos.y);
-                const timeElapsed = Date.now() - startTime;
-                
-                if (dist > 15 || timeElapsed > 400) return;
+                if (dist > 10) return; 
 
                 mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
                 mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
@@ -472,27 +502,17 @@
                 if (intersects.length > 0) {
                     const object = intersects[0].object;
 
-                    if (object.userData.isFloor && !isViewingArt) {
-                        const targetPos = intersects[0].point.clone();
-                        targetPos.y = EYE_HEIGHT;
-                        
-                        // Límites de la sala para no atravesar paredes
-                        if(targetPos.x > 8.5) targetPos.x = 8.5;
-                        if(targetPos.x < -8.5) targetPos.x = -8.5;
-                        if(targetPos.z < -8.5) targetPos.z = -8.5;
-                        if(targetPos.z > 15) targetPos.z = 15;
-
+                    if (object.userData.isNode && !isViewingArt) {
+                        const targetPos = object.position.clone();
+                        targetPos.y += EYE_HEIGHT;
                         currentNodePosition.copy(targetPos);
                         moveToPosition(targetPos);
+                        
+                        gsap.to(object.scale, {x: 1.5, y: 1.5, z: 1.5, duration: 0.2, yoyo: true, repeat: 1});
                     } 
                     else if (object.userData.isArtwork && !isViewingArt) {
                         isViewingArt = true;
-                        
-                        // Guardar DÓNDE estoy parado antes de acercarme al cuadro
-                        currentNodePosition.copy(camera.position); 
-
                         document.getElementById('reticle').style.opacity = '0';
-                        clickMarker.visible = false;
                         
                         moveToPosition(object.userData.viewPosition, object.userData.lookTarget, 2);
                         showArtworkInfo(object.userData.data);
@@ -500,7 +520,7 @@
                 }
             });
 
-            // Hover: Mostrar anillo luminoso al caminar y puntero en cuadros
+            // Hover
             canvasDom.addEventListener('pointermove', (e) => {
                 mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
                 mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
@@ -508,34 +528,23 @@
                 const intersects = raycaster.intersectObjects(interactables);
                 
                 if (intersects.length > 0 && !isViewingArt) {
-                    const object = intersects[0].object;
-                    if (object.userData.isFloor) {
-                        clickMarker.position.copy(intersects[0].point);
-                        clickMarker.position.y += 0.02; // Evita solaparse con el piso
-                        clickMarker.visible = true;
-                        document.body.style.cursor = 'pointer';
-                    } else if (object.userData.isArtwork) {
-                        clickMarker.visible = false;
-                        document.body.style.cursor = 'pointer';
-                    }
+                    document.body.classList.add('cursor-pointer-3d');
                 } else {
-                    clickMarker.visible = false;
-                    document.body.style.cursor = 'default';
+                    document.body.classList.remove('cursor-pointer-3d');
                 }
             });
 
-            // Lógica UI Intro
             document.getElementById('btn-enter-gallery').addEventListener('click', () => {
                 const step1 = document.getElementById('intro-step-1');
                 const step2 = document.getElementById('intro-step-2');
                 
                 step1.style.opacity = '0';
-                step1.style.pointerEvents = 'none';
-                
                 setTimeout(() => {
+                    step1.style.display = 'none';
+                    step2.style.display = 'flex';
+                    void step2.offsetWidth;
                     step2.style.opacity = '1';
-                    step2.style.pointerEvents = 'auto';
-                }, 400); 
+                }, 500);
             });
 
             const exbButtons = document.querySelectorAll('.exb-btn:not(:disabled)');
@@ -548,66 +557,72 @@
 
             document.getElementById('close-info-btn').addEventListener('click', closeArtworkInfo);
             document.getElementById('back-to-menu-btn').addEventListener('click', returnToMenu);
+            
+            // NUEVO: Evento para el botón Volver al Centro
+            document.getElementById('recenter-btn').addEventListener('click', returnToCenter);
         }
 
+        // ============================================================================
+        // ANIMACIÓN DE ENTRADA AL CENTRO DE LA GALERÍA
+        // ============================================================================
         function startExperience(exhibitionId) {
-            currentExhibitionId = exhibitionId;
             loadExhibition(exhibitionId);
 
             const intro = document.getElementById('intro-screen');
             intro.style.opacity = '0';
-            setTimeout(() => intro.style.pointerEvents = 'none', 1000);
+            setTimeout(() => { intro.style.display = 'none'; }, 1000);
 
             controls.enabled = false;
 
-            const firstNodePos = new THREE.Vector3(0, EYE_HEIGHT, 8); 
+            const firstNodePos = new THREE.Vector3(0, EYE_HEIGHT, 0); 
             currentNodePosition.copy(firstNodePos);
-            const initialTarget = firstNodePos.clone().add(new THREE.Vector3(0, 0, -1)); 
+            const initialTarget = firstNodePos.clone().add(new THREE.Vector3(0, 0, -1));
 
-            gsap.to(camera.position, {
-                x: firstNodePos.x, y: firstNodePos.y, z: firstNodePos.z,
-                duration: 3, ease: "power2.out"
-            });
-
-            gsap.to(controls.target, {
-                x: initialTarget.x, y: initialTarget.y, z: initialTarget.z,
-                duration: 3, ease: "power2.out",
-                onComplete: () => { controls.enabled = true; }
-            });
+            moveToPosition(firstNodePos, initialTarget, 3.5);
 
             setTimeout(() => {
                 document.getElementById('main-header').classList.remove('opacity-0');
                 document.getElementById('nav-hint').classList.remove('opacity-0');
-            }, 2000);
+            }, 2500);
         }
 
         function returnToMenu() {
             const intro = document.getElementById('intro-screen');
-            intro.style.pointerEvents = 'auto';
+            intro.style.display = 'flex';
+            void intro.offsetWidth;
             intro.style.opacity = '1';
             
-            document.getElementById('intro-step-1').style.opacity = '0';
-            document.getElementById('intro-step-1').style.pointerEvents = 'none';
-            document.getElementById('intro-step-2').style.opacity = '1';
-            document.getElementById('intro-step-2').style.pointerEvents = 'auto';
+            document.getElementById('intro-step-1').style.display = 'flex';
+            document.getElementById('intro-step-1').style.opacity = '1';
+            
+            document.getElementById('intro-step-2').style.display = 'none';
+            document.getElementById('intro-step-2').style.opacity = '0';
 
             document.getElementById('main-header').classList.add('opacity-0');
             document.getElementById('nav-hint').classList.add('opacity-0');
 
-            controls.enabled = false;
             const startPos = new THREE.Vector3(0, EYE_HEIGHT, 15);
-            const startTarget = new THREE.Vector3(0, EYE_HEIGHT, 14.9);
-            
-            gsap.to(camera.position, {
-                x: startPos.x, y: startPos.y, z: startPos.z,
-                duration: 2, ease: "power2.inOut"
-            });
+            const startLook = new THREE.Vector3(0, EYE_HEIGHT, 14.9);
+            moveToPosition(startPos, startLook, 2);
+        }
 
-            gsap.to(controls.target, {
-                x: startTarget.x, y: startTarget.y, z: startTarget.z,
-                duration: 2, ease: "power2.inOut",
-                onComplete: () => { controls.enabled = true; }
-            });
+        // NUEVO: Función para Volver al Centro 360 en cualquier momento
+        function returnToCenter() {
+            // Si estaba viendo una obra, cerrar el panel
+            if (isViewingArt) {
+                document.getElementById('art-info-panel').classList.remove('active');
+                isViewingArt = false;
+                document.getElementById('reticle').style.opacity = '1';
+                document.getElementById('nav-hint').style.opacity = '1';
+            }
+
+            const centerPos = new THREE.Vector3(0, EYE_HEIGHT, 0);
+            currentNodePosition.copy(centerPos); 
+            
+            // Mirar hacia la pared del fondo
+            const currentLookTarget = centerPos.clone().add(new THREE.Vector3(0, 0, -1));
+            
+            moveToPosition(centerPos, currentLookTarget, 2);
         }
 
         function showArtworkInfo(data) {
@@ -620,14 +635,20 @@
             document.getElementById('nav-hint').style.opacity = '0';
         }
 
-        // REPARACIÓN: Retorno exacto al punto donde estabas parado
         function closeArtworkInfo() {
             document.getElementById('art-info-panel').classList.remove('active');
             isViewingArt = false;
             document.getElementById('reticle').style.opacity = '1';
             
-            // Volvemos a 'currentNodePosition' que guardamos antes de abrir el cuadro.
-            moveToPosition(currentNodePosition, null, 2);
+            // EL RETORNO: Siempre volver al centro de la sala
+            const centerPos = new THREE.Vector3(0, EYE_HEIGHT, 0);
+            currentNodePosition.copy(centerPos); 
+            
+            const forward = new THREE.Vector3();
+            camera.getWorldDirection(forward);
+            const currentLookTarget = centerPos.clone().add(forward);
+            
+            moveToPosition(centerPos, currentLookTarget, 2);
             document.getElementById('nav-hint').style.opacity = '1';
         }
 
@@ -638,7 +659,7 @@
         }
 
         function animate() {
-            controls.update();
+            controls.update(); 
             renderer.render(scene, camera);
         }
 
